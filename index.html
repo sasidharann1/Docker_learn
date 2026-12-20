@@ -1,271 +1,131 @@
+
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>XOXO – Tic-Tac-Toe</title>
-<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
-<style>
-  :root {
-    --paper: #f1f5f9;
-    --grid: #cbd9e8;
-    --ink: #1e3a5f;
-    --x: #c8372d;
-    --o: #1e5fa8;
-    --win: #fde68a;
-    --font: "Patrick Hand", "Comic Sans MS", "Segoe Print", cursive, sans-serif;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --paper: #16202c;
-      --grid: #263648;
-      --ink: #dbe7f5;
-      --x: #ff7a6e;
-      --o: #6fb3ff;
-      --win: #5a4a12;
-    }
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    min-height: 100vh;
-    display: grid;
-    place-items: center;
-    padding: 20px;
-    font-family: var(--font);
-    color: var(--ink);
-    background-color: var(--paper);
-    background-image:
-      linear-gradient(var(--grid) 1px, transparent 1px),
-      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-    background-size: 28px 28px;
-  }
-  main { width: min(100%, 420px); text-align: center; }
-  h1 { font-size: 2.6rem; margin: 0 0 4px; letter-spacing: 2px; }
-  h1 .x { color: var(--x); }
-  h1 .o { color: var(--o); }
+    <title>XO Game</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            background: #111;
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-top: 40px;
+        }
 
-  .modes { display: flex; gap: 8px; justify-content: center; margin: 12px 0; }
-  .modes button, .reset {
-    font: inherit;
-    font-size: 1.1rem;
-    padding: 6px 16px;
-    color: var(--ink);
-    background: var(--paper);
-    border: 2px solid var(--ink);
-    border-radius: 4px 12px 4px 12px;
-    cursor: pointer;
-  }
-  .modes button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
-  button:focus-visible, .cell:focus-visible { outline: 3px solid var(--o); outline-offset: 2px; }
+        #board {
+            display: grid;
+            grid-template-columns: repeat(3, 100px);
+            gap: 8px;
+            margin: 20px;
+        }
 
-  .scores { display: flex; justify-content: space-around; margin-bottom: 10px; font-size: 1.2rem; }
-  .scores b { font-size: 1.6rem; }
-  .scores .sx b { color: var(--x); }
-  .scores .so b { color: var(--o); }
+        .cell {
+            width: 100px;
+            height: 100px;
+            background: #222;
+            border-radius: 12px;
+            font-size: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
 
-  #status { min-height: 1.8em; font-size: 1.4rem; margin: 6px 0 12px; }
+        .cell:hover {
+            background: #333;
+        }
 
-  .board {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    background: var(--ink);
-    gap: 4px;
-    padding: 4px;
-    border-radius: 8px;
-  }
-  .cell {
-    aspect-ratio: 1;
-    background: var(--paper);
-    border: 0;
-    padding: 12%;
-    cursor: pointer;
-  }
-  .cell:disabled { cursor: default; }
-  .cell.win { background: var(--win); }
-  .cell svg { width: 100%; height: 100%; overflow: visible; }
-  .cell path, .cell circle {
-    fill: none;
-    stroke-width: 9;
-    stroke-linecap: round;
-    stroke-dasharray: 100;
-    stroke-dashoffset: 100;
-    animation: draw .35s ease-out forwards;
-  }
-  .cell .x { stroke: var(--x); }
-  .cell .o { stroke: var(--o); }
-  @keyframes draw { to { stroke-dashoffset: 0; } }
-  @media (prefers-reduced-motion: reduce) {
-    .cell path, .cell circle { animation: none; stroke-dashoffset: 0; }
-  }
+        button {
+            padding: 10px 24px;
+            font-size: 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
 
-  .reset { margin-top: 18px; }
-</style>
+        small {
+            color: #888;
+            margin-top: 20px;
+        }
+    </style>
 </head>
 <body>
-<main>
-  <h1><span class="x">X</span><span class="o">O</span><span class="x">X</span><span class="o">O</span></h1>
 
-  <div class="modes" role="group" aria-label="Game mode">
-    <button id="modeAI" aria-pressed="true">Play the computer</button>
-    <button id="modePvP" aria-pressed="false">Two players</button>
-  </div>
+    <h1>XO Game</h1>
+    <h2 id="status">X's turn</h2>
 
-  <div class="scores">
-    <div class="sx">X <b id="scoreX">0</b></div>
-    <div>Draws <b id="scoreD">0</b></div>
-    <div class="so">O <b id="scoreO">0</b></div>
-  </div>
+    <div id="board"></div>
 
-  <div id="status" role="status" aria-live="polite"></div>
-  <div class="board" id="board"></div>
-  <button class="reset" id="reset">New round</button>
-</main>
+    <button onclick="reset()">Restart</button>
 
-<script>
-  const LINES = [
-    [0,1,2],[3,4,5],[6,7,8],
-    [0,3,6],[1,4,7],[2,5,8],
-    [0,4,8],[2,4,6]
-  ];
-  const boardEl = document.getElementById("board");
-  const statusEl = document.getElementById("status");
-  const scores = { X: 0, O: 0, D: 0 };
+    <small>Plain HTML + JavaScript. No Python needed.</small>
 
-  let board, current, over, vsAI = true, startingPlayer = "X";
+    <script>
+        const LINES = [
+            [0,1,2], [3,4,5], [6,7,8],
+            [0,3,6], [1,4,7], [2,5,8],
+            [0,4,8], [2,4,6]
+        ];
 
-  const XMARK = '<svg viewBox="0 0 100 100"><path class="x" pathLength="100" d="M10 10 L90 90"/><path class="x" pathLength="100" d="M90 10 L10 90" style="animation-delay:.2s"/></svg>';
-  const OMARK = '<svg viewBox="0 0 100 100"><circle class="o" pathLength="100" cx="50" cy="50" r="40"/></svg>';
+        let board, turn, over;
 
-  // Build the 9 cells once
-  const cells = [];
-  for (let i = 0; i < 9; i++) {
-    const b = document.createElement("button");
-    b.className = "cell";
-    b.addEventListener("click", () => play(i));
-    boardEl.appendChild(b);
-    cells.push(b);
-  }
+        const boardEl = document.getElementById("board");
+        const statusEl = document.getElementById("status");
 
-  function newRound() {
-    board = Array(9).fill(null);
-    current = startingPlayer;
-    over = false;
-    cells.forEach((c, i) => {
-      c.innerHTML = "";
-      c.disabled = false;
-      c.className = "cell";
-      c.setAttribute("aria-label", "Cell " + (i + 1) + ", empty");
-    });
-    setStatus();
-    if (vsAI && current === "O") setTimeout(aiMove, 400);
-  }
+        function findWinner(b) {
+            for (const [a, c, d] of LINES) {
+                if (b[a] && b[a] === b[c] && b[a] === b[d]) {
+                    return b[a];
+                }
+            }
 
-  function setStatus(msg) {
-    statusEl.textContent = msg || (vsAI
-      ? (current === "X" ? "Your turn (X)" : "Computer is thinking…")
-      : "Player " + current + "’s turn");
-  }
+            return b.every(v => v) ? "draw" : null;
+        }
 
-  function winnerOf(b) {
-    for (const line of LINES) {
-      const [a, c, d] = line;
-      if (b[a] && b[a] === b[c] && b[a] === b[d]) return { player: b[a], line };
-    }
-    return null;
-  }
+        function reset() {
+            board = Array(9).fill("");
+            turn = "X";
+            over = false;
+            statusEl.textContent = "X's turn";
+            draw();
+        }
 
-  function play(i) {
-    if (over || board[i] || (vsAI && current === "O")) return;
-    place(i);
-    if (!over && vsAI) setTimeout(aiMove, 450);
-  }
+        function draw() {
+            boardEl.innerHTML = "";
 
-  function place(i) {
-    board[i] = current;
-    cells[i].innerHTML = current === "X" ? XMARK : OMARK;
-    cells[i].disabled = true;
-    cells[i].setAttribute("aria-label", "Cell " + (i + 1) + ", " + current);
+            board.forEach((v, i) => {
+                const cell = document.createElement("div");
+                cell.className = "cell";
+                cell.textContent = v;
+                cell.onclick = () => play(i);
+                boardEl.appendChild(cell);
+            });
+        }
 
-    const result = winnerOf(board);
-    if (result) {
-      over = true;
-      result.line.forEach(n => cells[n].classList.add("win"));
-      scores[result.player]++;
-      setStatus(vsAI
-        ? (result.player === "X" ? "You win! 🎉" : "Computer wins.")
-        : "Player " + result.player + " wins! 🎉");
-      endRound();
-    } else if (board.every(Boolean)) {
-      over = true;
-      scores.D++;
-      setStatus("It’s a draw.");
-      endRound();
-    } else {
-      current = current === "X" ? "O" : "X";
-      setStatus();
-    }
-  }
+        function play(i) {
+            if (over || board[i]) return;
 
-  function endRound() {
-    cells.forEach(c => c.disabled = true);
-    document.getElementById("scoreX").textContent = scores.X;
-    document.getElementById("scoreO").textContent = scores.O;
-    document.getElementById("scoreD").textContent = scores.D;
-    startingPlayer = startingPlayer === "X" ? "O" : "X"; // alternate who starts
-  }
+            board[i] = turn;
+            draw();
 
-  // Computer: minimax (unbeatable). Picks randomly among equally good moves.
-  function minimax(b, player, depth) {
-    const w = winnerOf(b);
-    if (w) return w.player === "O" ? 10 - depth : depth - 10;
-    if (b.every(Boolean)) return 0;
-    const scoresList = [];
-    b.forEach((v, i) => {
-      if (!v) {
-        b[i] = player;
-        scoresList.push(minimax(b, player === "O" ? "X" : "O", depth + 1));
-        b[i] = null;
-      }
-    });
-    return player === "O" ? Math.max(...scoresList) : Math.min(...scoresList);
-  }
+            const result = findWinner(board);
 
-  function aiMove() {
-    if (over) return;
-    let best = -Infinity, moves = [];
-    board.forEach((v, i) => {
-      if (!v) {
-        board[i] = "O";
-        const s = minimax(board, "X", 1);
-        board[i] = null;
-        if (s > best) { best = s; moves = [i]; }
-        else if (s === best) moves.push(i);
-      }
-    });
-    place(moves[Math.floor(Math.random() * moves.length)]);
-  }
+            if (result) {
+                over = true;
+                statusEl.textContent =
+                    result === "draw"
+                    ? "It's a draw!"
+                    : result + " wins! 🎉";
+            } else {
+                turn = turn === "X" ? "O" : "X";
+                statusEl.textContent = turn + "'s turn";
+            }
+        }
 
-  function setMode(ai) {
-    vsAI = ai;
-    document.getElementById("modeAI").setAttribute("aria-pressed", ai);
-    document.getElementById("modePvP").setAttribute("aria-pressed", !ai);
-    Object.keys(scores).forEach(k => scores[k] = 0);
-    startingPlayer = "X";
-    endRoundScoresOnly();
-    newRound();
-  }
-  function endRoundScoresOnly() {
-    document.getElementById("scoreX").textContent = 0;
-    document.getElementById("scoreO").textContent = 0;
-    document.getElementById("scoreD").textContent = 0;
-  }
+        reset();
+    </script>
 
-  document.getElementById("modeAI").addEventListener("click", () => setMode(true));
-  document.getElementById("modePvP").addEventListener("click", () => setMode(false));
-  document.getElementById("reset").addEventListener("click", newRound);
-
-  newRound();
-</script>
 </body>
 </html>
